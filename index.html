@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- privacy lock: the browser refuses to send anything from this page to any other site -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline' https://api.fontshare.com; font-src https://cdn.fontshare.com; img-src 'self' data:; media-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Paid, wrapped: your UPI payments as a story</title>
-<meta name="description" content="Drop in your UPI statement and get your payments wrapped as a tap-through story. It all runs in your browser; your statement never leaves your device.">
+<meta name="description" content="Drop in your UPI statements and get your payments wrapped as a tap-through story. Nothing is uploaded or saved: your statements are read on your own device.">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=switzer@400,500,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="wrap.css">
@@ -23,21 +25,28 @@
 
   <section class="upload red" id="upload" aria-label="Start">
     <h1 class="big">Paid, wrapped.</h1>
-    <p class="line">Drop in your UPI statement. Get your spending back as a story.</p>
+    <p class="line">Drop in your UPI statements, one from each app you use. Get your spending back as a story.</p>
+    <p class="promise"><strong>We don’t save your data. Ever.</strong> Your statements are read on this device and never sent to us or anyone else. There is no database. Close the tab and it’s all gone.</p>
     <label class="drop">
-      <input id="file" type="file" accept=".pdf,.csv,application/pdf,text/csv">
-      <span>Choose your statement</span>
-      <small>PDF or CSV, or drag it here</small>
+      <input id="file" type="file" multiple accept=".pdf,.csv,application/pdf,text/csv">
+      <span>Choose your statements</span>
+      <small>PDF or CSV, as many as you like, or drag them here</small>
     </label>
+    <ul id="files" class="files" aria-label="Your statements"></ul>
     <form id="pw" class="pw" hidden>
       <label for="pw-input">PDF password</label>
       <div><input id="pw-input" type="password" autocomplete="off"><button type="submit">Open</button></div>
     </form>
     <p id="status" class="status" role="status" aria-live="polite"></p>
-    <p class="note">Your statement is read right here in your browser. Nothing is uploaded or stored.</p>
+    <button id="go" class="go" type="button" hidden>Make my wrap</button>
     <details class="help">
       <summary>Which statements work?</summary>
+      <p>If you pay through more than one app, add a statement from each. A payment that shows up in two of them is counted once.</p>
       <p>Tested: the BHIM “Transaction History” PDF (any bank). Should work: statements that list payments as “Paid to” and “Received from”, like PhonePe and Google Pay. Anything else: export a CSV with date, amount, type (debit or credit) and name columns. <a href="sample.csv" download>Get the CSV template</a>.</p>
+    </details>
+    <details class="help">
+      <summary>How do I know nothing is saved?</summary>
+      <p>The site is plain files with no server code and no database, so there is nowhere for a statement to go. The page also tells your browser it may not send data to any other site, and your browser enforces that. The code is open on <a href="https://github.com/sakshamrathi18-debug/paid-wrapped">GitHub</a> for anyone to check.</p>
     </details>
   </section>
 

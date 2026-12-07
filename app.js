@@ -1,4 +1,4 @@
-import { linesFromItems, parseLines, parseCsv } from './lib/parse.js';
+import { linesFromItems, parseLines, parseCsv, mergeStatements } from './lib/parse.js';
 import { computeStats } from './lib/stats.js';
 import { renderSlides } from './lib/story.js';
 
@@ -7,11 +7,13 @@ const upload = document.getElementById('upload');
 const holder = document.getElementById('slides');
 const fileInput = document.getElementById('file');
 const status = document.getElementById('status');
+const list = document.getElementById('files');
+const goBtn = document.getElementById('go');
 const pwForm = document.getElementById('pw');
+const pwLabel = pwForm.querySelector('label');
 const chrome = stage.querySelector('.chrome');
-let pending = null;
 
-// ---------- reading the file (never leaves the browser) ----------
+// ---------- reading statements: everything stays in this tab's memory and is gone when it closes ----------
 async function readPdf(data, password) {
   const pdfjs = await import('./vendor/pdfjs/pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
@@ -22,38 +24,73 @@ async function readPdf(data, password) {
 }
 
 const say = (msg, bad = false) => { status.textContent = msg; status.classList.toggle('bad', bad); };
+let files = []; // { file, data, state: 'reading' | 'ok' | 'password' | 'empty' | 'error', rows, note }
 
-async function handle(file, password) {
-  if (!file) return;
-  say('Reading your statement…');
-  pwForm.hidden = true;
-  try {
-    let parsed;
-    if (/\.csv$/i.test(file.name) || file.type === 'text/csv') parsed = parseCsv(await file.text());
-    else {
-      pending = pending?.file === file ? pending : { file, data: new Uint8Array(await file.arrayBuffer()) };
-      parsed = await readPdf(pending.data, password);
-    }
-    if (!parsed.rows.length) return say('We couldn’t find payments in this file. See which statements work below, or use the CSV template.', true);
-    const stats = computeStats(parsed.rows);
-    if (!stats) return say('Found too few payments to wrap. We need at least 5 successful ones.', true);
-    start(stats);
-  } catch (err) {
-    if (err?.name === 'PasswordException') {
-      pwForm.hidden = false;
-      pwForm.querySelector('input').focus();
-      return say(password ? 'That password didn’t open it. Try again.' : 'This PDF has a password. Type it below; it stays on this device.', !!password);
-    }
-    console.error(err);
-    say('Something went wrong reading that file. Is it a PDF or CSV statement?', true);
-  }
+const NOTE = { reading: 'Reading…', password: 'Needs its password', empty: 'No payments found in this one', error: 'Couldn’t read this file' };
+function draw() {
+  list.replaceChildren(...files.map((f, k) => {
+    const li = document.createElement('li');
+    li.className = f.state;
+    const name = Object.assign(document.createElement('span'), { textContent: f.file.name });
+    const note = Object.assign(document.createElement('small'), { textContent: f.state === 'ok' ? `${f.rows.length} payments, ${f.format}` : NOTE[f.state] });
+    const rm = Object.assign(document.createElement('button'), { type: 'button', className: 'rm', textContent: 'Remove' });
+    rm.setAttribute('aria-label', `Remove ${f.file.name}`);
+    rm.addEventListener('click', () => { files.splice(k, 1); draw(); });
+    li.append(name, note, rm);
+    return li;
+  }));
+  const ready = files.filter((f) => f.state === 'ok');
+  goBtn.hidden = !ready.length || files.some((f) => f.state === 'reading');
+  goBtn.textContent = ready.length > 1 ? `Make my wrap from ${ready.length} statements` : 'Make my wrap';
+  const locked = files.find((f) => f.state === 'password');
+  pwForm.hidden = !locked;
+  if (locked) { pwLabel.textContent = `Password for ${locked.file.name}`; }
+  fileInput.closest('.drop').querySelector('span').textContent = files.length ? 'Add another statement' : 'Choose your statements';
 }
 
-fileInput.addEventListener('change', () => { pending = null; handle(fileInput.files[0]); });
-pwForm.addEventListener('submit', (e) => { e.preventDefault(); handle(pending?.file, pwForm.querySelector('input').value); });
+async function read(f, password) {
+  f.state = 'reading'; draw();
+  try {
+    let parsed;
+    if (/\.csv$/i.test(f.file.name) || f.file.type === 'text/csv') parsed = parseCsv(await f.file.text());
+    else { f.data ??= new Uint8Array(await f.file.arrayBuffer()); parsed = await readPdf(f.data, password); }
+    Object.assign(f, parsed.rows.length ? { state: 'ok', rows: parsed.rows, format: parsed.format } : { state: 'empty' });
+  } catch (err) {
+    f.state = err?.name === 'PasswordException' ? 'password' : 'error';
+    if (f.state === 'password' && password) say('That password didn’t open it. Try again.', true);
+  }
+  draw();
+}
+
+async function add(picked) {
+  say('');
+  const fresh = [...picked].filter((p) => !files.some((f) => f.file.name === p.name && f.file.size === p.size)).map((file) => ({ file, state: 'reading' }));
+  files.push(...fresh); draw();
+  for (const f of fresh) await read(f);
+  if (files.some((f) => f.state === 'empty' || f.state === 'error')) say('Some files didn’t work. See which statements work below, or use the CSV template.', true);
+  pwForm.querySelector('input').value = '';
+  if (!pwForm.hidden) pwForm.querySelector('input').focus();
+}
+
+function make() {
+  const { rows, dropped } = mergeStatements(files.filter((f) => f.state === 'ok').map((f) => f.rows));
+  const stats = computeStats(rows);
+  if (!stats) return say('Found too few payments to wrap. We need at least 5 successful ones.', true);
+  stats.files = files.filter((f) => f.state === 'ok').length; stats.dropped = dropped;
+  start(stats);
+}
+
+fileInput.addEventListener('change', () => { add(fileInput.files); fileInput.value = ''; });
+goBtn.addEventListener('click', make);
+pwForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = files.find((x) => x.state === 'password');
+  const input = pwForm.querySelector('input');
+  if (f) { await read(f, input.value); input.value = ''; if (f.state === 'ok') say(''); }
+});
 ['dragover', 'dragenter'].forEach((t) => upload.addEventListener(t, (e) => { e.preventDefault(); upload.classList.add('over'); }));
 ['dragleave', 'drop'].forEach((t) => upload.addEventListener(t, () => upload.classList.remove('over')));
-upload.addEventListener('drop', (e) => { e.preventDefault(); pending = null; handle(e.dataTransfer.files[0]); });
+upload.addEventListener('drop', (e) => { e.preventDefault(); add(e.dataTransfer.files); });
 
 // ---------- the story player ----------
 const DUR = 7000;
@@ -114,7 +151,7 @@ function start(stats) {
 function reset() {
   clearTimeout(timer); holder.innerHTML = ''; slides = [];
   chrome.hidden = true; upload.hidden = false; stage.classList.remove('playing', 'dark-chrome');
-  fileInput.value = ''; say(''); music?.pause();
+  files = []; draw(); say(''); music?.pause();
 }
 
 // tap zones never keep focus, so no focus ring cuts across a slide; arrow keys cover keyboard use

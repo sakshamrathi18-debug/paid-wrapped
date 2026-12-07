@@ -152,3 +152,19 @@ body { min-height: 100dvh; display: grid; place-items: center; }
 .help summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .help p { margin-top: var(--space-xs); }
 .noscript { padding: var(--space-lg); }
+.promise { font-size: var(--text-md); line-height: 1.45; padding: var(--space-sm) var(--space-md); border-left: 4px solid var(--fg); background: color-mix(in oklab, var(--fg) 10%, transparent); }
+.promise strong { display: block; font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; }
+.files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+.files:empty { display: none; }
+.files li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-sm); align-items: center; padding: var(--space-xs) var(--space-sm); border-radius: 10px; background: color-mix(in oklab, var(--fg) 10%, transparent); }
+.files li span { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.files li small { grid-column: 1; font-size: var(--text-xs); opacity: 0.85; }
+.files li.empty small, .files li.error small, .files li.password small { font-weight: 600; }
+.files .rm { grid-column: 2; grid-row: 1 / span 2; border: 0; background: transparent; color: inherit; text-decoration: underline; font-size: var(--text-sm); cursor: pointer; padding: var(--space-xs); transition: opacity var(--dur-short) var(--ease-out); }
+.files .rm:hover { opacity: 0.7; }
+.files .rm:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; transition: none; }
+.go { border: 0; border-radius: var(--radius-pill); padding: var(--space-md) var(--space-lg); background: var(--fg); color: var(--bg); font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; cursor: pointer; transition: transform var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out); }
+.go:hover { opacity: 0.88; }
+.go:active { transform: scale(0.98); }
+.go:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; transition: none; }
+.js .upload { justify-content: flex-start; }

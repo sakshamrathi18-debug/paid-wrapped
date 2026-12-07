@@ -82,3 +82,23 @@ test('stats add up, and names are escaped in the slides', () => {
 test('too few payments gives no wrap', () => {
   assert.equal(computeStats([{ dt: new Date(), name: 'A', vpa: '', amount: 1, dir: 'out', ok: true }]), null);
 });
+
+import { mergeStatements } from '../lib/parse.js';
+test('several statements: a payment in two files counts once, two in one file stay two', () => {
+  const at = (h, m, s = 0) => new Date(2026, 6, 4, h, m, s);
+  const bank = [
+    { dt: at(10, 0, 5), name: 'xxxxxxxxCLUB', amount: 60, dir: 'out', ok: true, timed: true },
+    { dt: at(10, 1, 0), name: 'xxxxxxxxCLUB', amount: 60, dir: 'out', ok: true, timed: true }, // a second tea
+  ];
+  const phonepe = [
+    { dt: at(10, 0), name: 'Campus Club', amount: 60, dir: 'out', ok: true, timed: true },
+    { dt: at(18, 0), name: 'Zomato', amount: 250, dir: 'out', ok: true, timed: true },
+  ];
+  const csv = [{ dt: at(12, 0), name: 'Zomato', amount: 250, dir: 'out', ok: true, timed: false }];
+  const { rows, dropped } = mergeStatements([bank, phonepe, csv]);
+  assert.equal(dropped, 2);
+  assert.equal(rows.length, 3);
+  assert.equal(rows.filter((r) => r.amount === 60).length, 2);
+  assert.equal(rows[0].name, 'Campus Club', 'the readable name wins over the masked one');
+  assert.equal(mergeStatements([bank]).rows.length, 2, 'one file is never merged with itself');
+});

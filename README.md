@@ -1,8 +1,13 @@
 # Paid, wrapped
 
-Your UPI payments as a tap-through story, in the style of a year-end music recap. Drop in a statement PDF and get your total spend, your most visited spot, a guess-your-top-place quiz, your subscriptions, your busiest month and hour, your longest payment streak, and a payment personality.
+Your UPI payments as a tap-through story, in the style of a year-end music recap. Drop in one or more statement PDFs (one from each UPI app you use) and get your total spend, your most visited spot, a guess-your-top-place quiz, your subscriptions, your busiest month and hour, your longest payment streak, and a payment personality.
 
-**Your statement never leaves your device.** The PDF is read in the browser with [pdf.js](https://mozilla.github.io/pdf.js/). There is no server, no upload and no storage.
+## We don't save your data
+
+- There is no database and no server code. The site is static files.
+- Statements are read in your browser with [pdf.js](https://mozilla.github.io/pdf.js/) and kept only in the open tab's memory. Close the tab and they're gone.
+- The page sets a Content Security Policy (`connect-src 'self'`), so the browser itself refuses to send anything from the page to another site. The only outside request is for the fonts, from Fontshare.
+- `.gitignore` blocks `*.pdf`, so a statement can't be committed by accident.
 
 ## Which statements work
 
@@ -10,6 +15,7 @@ Your UPI payments as a tap-through story, in the style of a year-end music recap
 | --- | --- |
 | BHIM UPI "Transaction History" PDF (any bank) | Tested on a real statement |
 | Statements that list payments as "Paid to" and "Received from" (PhonePe, Google Pay and similar) | Parser written and tested on sample lines; not yet on a real file |
+| Several statements at once | A payment found in two files (same direction and amount, within 2 minutes) is counted once |
 | Anything else | Export a CSV with `date`, `amount`, `type` (debit or credit) and `name` columns, using [sample.csv](sample.csv) as the template |
 
 Password-protected PDFs work: the page asks for the password, and it stays on the device too.
