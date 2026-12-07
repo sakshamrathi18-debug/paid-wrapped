@@ -1,0 +1,6 @@
+# never commit anyone's statement
+*.pdf
+!vendor/**
+*.local.*
+.DS_Store
+node_modules/

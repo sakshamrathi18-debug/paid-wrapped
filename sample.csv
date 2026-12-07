@@ -1,0 +1,5 @@
+date,time,amount,type,name,status
+04/07/2026,08:48,226,debit,Corner Bakery,success
+05/07/2026,13:10,180,debit,Zomato,success
+05/07/2026,19:30,1500,credit,Rahul,success
+06/07/2026,10:05,60,debit,College Canteen,success

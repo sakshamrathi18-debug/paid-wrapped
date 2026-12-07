@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paid, wrapped: your UPI payments as a story</title>
+<meta name="description" content="Drop in your UPI statement and get your payments wrapped as a tap-through story. It all runs in your browser; your statement never leaves your device.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="wrap.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<main class="stage" id="stage" aria-roledescription="story" aria-label="Your payments, wrapped">
+
+  <div class="chrome" hidden>
+    <div class="progress" aria-hidden="true"></div>
+    <button class="sound" type="button" aria-pressed="true">Sound on</button>
+    <button class="pause" type="button" aria-pressed="false">Pause</button>
+    <button class="tap prev" type="button" tabindex="-1" aria-label="Previous slide"></button>
+    <button class="tap next" type="button" tabindex="-1" aria-label="Next slide"></button>
+  </div>
+
+  <section class="upload red" id="upload" aria-label="Start">
+    <h1 class="big">Paid, wrapped.</h1>
+    <p class="line">Drop in your UPI statement. Get your spending back as a story.</p>
+    <label class="drop">
+      <input id="file" type="file" accept=".pdf,.csv,application/pdf,text/csv">
+      <span>Choose your statement</span>
+      <small>PDF or CSV, or drag it here</small>
+    </label>
+    <form id="pw" class="pw" hidden>
+      <label for="pw-input">PDF password</label>
+      <div><input id="pw-input" type="password" autocomplete="off"><button type="submit">Open</button></div>
+    </form>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p class="note">Your statement is read right here in your browser. Nothing is uploaded or stored.</p>
+    <details class="help">
+      <summary>Which statements work?</summary>
+      <p>Tested: the BHIM “Transaction History” PDF (any bank). Should work: statements that list payments as “Paid to” and “Received from”, like PhonePe and Google Pay. Anything else: export a CSV with date, amount, type (debit or credit) and name columns. <a href="sample.csv" download>Get the CSV template</a>.</p>
+    </details>
+  </section>
+
+  <div id="slides"></div>
+
+  <noscript><p class="noscript">Paid, wrapped needs JavaScript to read your statement in the browser.</p></noscript>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
